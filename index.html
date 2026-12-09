@@ -98,6 +98,9 @@ label.lab{display:flex;align-items:center;gap:8px;font-size:15px}
 .vis input{width:22px;height:22px;accent-color:var(--acc)}
 .acts{display:flex;gap:4px;justify-content:flex-end}
 .tot{font-size:13px;color:var(--mute)}
+.bdbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.bdbar select,.bdbar input{min-height:44px;font-size:16px}.bdbar input{flex:1;min-width:140px}
+#bdSel{max-width:150px}
 .capm{position:fixed;inset:0;z-index:8;background:#05080c;display:none;flex-direction:column}
 .capm.on{display:flex}
 .cbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
@@ -322,6 +325,7 @@ body.vmode .cliplabel{top:48px}
    <button class="btn" id="tgFill" aria-label="Llenar la pantalla con el vídeo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl">Llenar</span></button>
    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Posición del vídeo">
    <span id="tcur">0:00.0 / 0:00.0</span>
+   <select id="bdSel" aria-label="Botonera"></select>
    <select id="speed" aria-label="Velocidad"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option><option value="5">5×</option></select>
    <button class="btn" id="tgSide" aria-label="Mostrar panel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
   </div>
@@ -347,7 +351,8 @@ body.vmode .cliplabel{top:48px}
   </div>
   <div>
    <h3>Botones</h3>
-   <button class="btn" data-v="tags">Editar botones y duración</button>
+   <select id="bdSel2" aria-label="Botonera" style="width:100%;min-height:44px;margin-bottom:8px"></select>
+   <button class="btn" data-v="tags">Editar botoneras y duración</button>
   </div>
  </aside>
 </section>
@@ -362,11 +367,12 @@ body.vmode .cliplabel{top:48px}
 
 <section class="view tagsv" id="vTags" hidden>
  <div class="ed">
-  <h2>Botones de etiquetas</h2>
-  <p class="note" style="font-size:15px">Elige qué botones aparecen sobre el vídeo y cuántos segundos recoge cada corte antes y después de pulsarlo. Los cambios solo afectan a los clips nuevos.</p>
+  <h2>Botoneras</h2>
+  <p class="note" style="font-size:15px">Ten varias botoneras (fundamentos, jugadores, scouting…) y cambia entre ellas desde la barra del vídeo. En cada una eliges qué botones aparecen y cuántos segundos recoge el corte antes y después. Los cambios solo afectan a los clips nuevos.</p>
+  <div class="bdbar"><select id="bdSel3" aria-label="Botonera que editas"></select><input type="text" id="bdName" aria-label="Nombre de la botonera"><button class="btn" id="bdNew">+ Nueva</button><button class="btn" id="bdDup">Duplicar</button><button class="btn" id="bdDel">Borrar</button></div>
   <div class="edh"><span>Color</span><span>Nombre</span><span>Antes</span><span>Después</span><span>En el vídeo</span><span></span></div>
   <ul class="edl" id="tagList"></ul>
-  <div class="row"><button class="btn pri" id="tAdd">+ Añadir botón</button><button class="btn" id="tReset">Restaurar los de serie</button></div>
+  <div class="row"><button class="btn pri" id="tAdd">+ Añadir botón</button><button class="btn" id="tReset">Restaurar los de serie</button><button class="btn" id="bdDefs">Añadir botoneras de ejemplo</button></div>
  </div>
 </section>
 
@@ -464,7 +470,18 @@ function demoSession(){const sp=COURTS.futsal,P=(x,y)=>m2b(sp,x,y),mk=(k,n,x,y)=
 let S=store.get('bq.v1',null);
 if(!S||!S.sessions||!S.sessions.length)S={ca:'#e63946',cb:'#ffd23f',cur:0,sessions:[demoSession()]};
 const DEF_TAGS=()=>[{n:'Ataque posicional',c:'#2763a8',pre:6,post:4},{n:'Transición ofensiva',c:'#16a34a',pre:5,post:4},{n:'Defensa',c:'#dc2626',pre:6,post:4},{n:'Transición defensiva',c:'#ea580c',pre:5,post:4},{n:'Balón parado',c:'#7c3aed',pre:3,post:6},{n:'Portero',c:'#0891b2',pre:4,post:3}].map(t=>Object.assign(t,{on:true}));
-if(!S.tags)S.tags=DEF_TAGS();
+const PAL=['#2763a8','#16a34a','#dc2626','#ea580c','#7c3aed','#0891b2','#db2777','#ca8a04','#0d9488','#4f46e5','#65a30d','#9333ea'];
+const mkT=(n,c,pre,post)=>({n,c,pre,post,on:true});
+const DEF_BOARDS={
+ fases:()=>({name:'Fases del juego',tags:DEF_TAGS()}),
+ fund:()=>({name:'Fundamentos',tags:[mkT('Pase','#2763a8',4,3),mkT('Control','#0891b2',3,3),mkT('Conducción','#16a34a',4,3),mkT('1x1 ofensivo','#ca8a04',4,3),mkT('Tiro','#7c3aed',5,3),mkT('1x1 defensivo','#dc2626',4,3),mkT('Robo','#0d9488',4,4),mkT('Pérdida','#ea580c',3,5)]}),
+ jug:()=>({name:'Jugadores',tags:Array.from({length:12},(_,i)=>mkT('Jugador '+(i+1),PAL[i],5,4))}),
+ scout:()=>({name:'Scouting rival',tags:[mkT('Salida de presión rival','#2763a8',6,4),mkT('Presión rival','#dc2626',5,4),mkT('Ataque posicional rival','#16a34a',6,4),mkT('Transición rival','#ea580c',5,4),mkT('Córner rival','#7c3aed',3,6),mkT('Banda rival','#9333ea',3,6),mkT('Portero-jugador rival','#0891b2',5,6),mkT('Gol rival','#db2777',10,4)]})};
+const mkB=k=>Object.assign({id:uid(),def:k},DEF_BOARDS[k]());
+if(!S.boards){const b0=mkB('fases');if(S.tags)b0.tags=S.tags;S.boards=[b0,mkB('fund'),mkB('jug'),mkB('scout')];S.bd=0;delete S.tags}
+if(!(S.bd>=0&&S.bd<S.boards.length))S.bd=0;
+const T=()=>S.boards[S.bd].tags;
+const ALLT=()=>S.boards.flatMap(b=>b.tags);
 let st;const save=()=>{clearTimeout(st);st=setTimeout(()=>store.set('bq.v1',S),250)};
 const sess=()=>S.sessions[S.cur]||S.sessions[0];
 const page=()=>sess().pages[sess().pi]||sess().pages[0];
@@ -544,7 +561,7 @@ function tick(){if(A&&!vid.paused&&!holding){const t=vid.currentTime,f=A.frz.fin
 function label(c){const el=$('#clab');el.style.display=c?'block':'none';if(c){el.textContent=c.n;el.style.borderLeft='5px solid '+c.c}}
 const clipList=()=>A?A.clips.filter(c=>!filt||c.n===filt):[];
 function playClip(L,i){playing={list:L,i};const c=L[i];showTrim(c);showing=null;holding=false;vid.currentTime=c.a;lastT=c.a;vid.play();label(c);renderClips()}
-function addClip(i){if(!A||!vid.duration){toast('Carga primero un vídeo');return}const g=S.tags[i],t=vid.currentTime;
+function addClip(i){if(!A||!vid.duration){toast('Carga primero un vídeo');return}const g=T()[i],t=vid.currentTime;
  const nc={id:uid(),n:g.n,c:g.c,a:r1(Math.max(0,t-g.pre)),b:r1(Math.min(vid.duration,t+g.post))};A.clips.push(nc);showTrim(nc);A.clips.sort((x,y)=>x.a-y.a);saveA();renderClips();renderCuts();toast('Clip «'+g.n+'» marcado en '+fmt(t))}
 function renderClips(){if(!A){$('#filt').innerHTML='';$('#clips').innerHTML='<li class="none">Carga un vídeo para empezar a marcar clips.</li>';return}
  const tags=[...new Set(A.clips.map(c=>c.n))];if(filt&&!tags.includes(filt))filt='';
@@ -552,10 +569,12 @@ function renderClips(){if(!A){$('#filt').innerHTML='';$('#clips').innerHTML='<li
  const L=clipList(),cur=playing&&playing.list[playing.i];
  $('#clips').innerHTML=L.length?L.map((c,i)=>`<li><button class="cl${cur&&cur.id===c.id?' on':''}" data-i="${i}"><i style="background:${esc(c.c)}"></i><b>${esc(c.n)}</b><span>${fmt(c.a)} – ${fmt(c.b)}</span></button><button class="x" data-del="${esc(c.id)}" aria-label="Borrar clip">×</button></li>`).join(''):'<li class="none">Pulsa un botón de etiqueta mientras ves el partido y se crea el clip.</li>'}
 function renderFrz(){$('#frz').innerHTML=A&&A.frz.length?A.frz.map(f=>`<li><button class="cl" data-f="${esc(f.id)}"><i style="background:#ff7a1a;border-radius:3px"></i><b>${f.cap?'Captura':'Congelado'}</b><span>${fmt(f.t)} · ${f.hold} s</span></button><button class="x" data-fdel="${esc(f.id)}" aria-label="Borrar congelado">×</button></li>`).join(''):'<li class="none">Aún no hay congelados.</li>'}
-function renderTagbar(){const vis=S.tags.map((t,i)=>[t,i]).filter(x=>x[0].on!==false);
+function renderTagbar(){const vis=T().map((t,i)=>[t,i]).filter(x=>x[0].on!==false);
  $('#tagbar').innerHTML=vis.map(([t,i])=>`<button class="tagb" style="--c:${esc(t.c)}" data-t="${i}">${esc(t.n||'Sin nombre')}<small>−${t.pre} s · +${t.post} s</small></button>`).join('')}
-function renderTagEd(){$('#tagList').innerHTML=S.tags.map((t,i)=>`<li class="er${t.on===false?' off':''}"><input type="color" value="${esc(t.c)}" data-k="c" data-i="${i}" aria-label="Color"><input type="text" class="nm" value="${esc(t.n)}" data-k="n" data-i="${i}" aria-label="Nombre del botón"><label class="num"><input type="number" min="0" max="120" value="${t.pre}" data-k="pre" data-i="${i}" aria-label="Segundos antes">s</label><label class="num"><input type="number" min="0" max="120" value="${t.post}" data-k="post" data-i="${i}" aria-label="Segundos después">s</label><label class="vis"><input type="checkbox" data-k="on" data-i="${i}"${t.on===false?'':' checked'}>Visible</label><div class="acts"><button class="x" data-up="${i}" aria-label="Subir"${i?'':' disabled'}>↑</button><button class="x" data-dn="${i}" aria-label="Bajar"${i<S.tags.length-1?'':' disabled'}>↓</button><button class="x" data-tdel="${i}" aria-label="Quitar botón">×</button></div></li>`).join('')||'<li class="note">No hay botones. Añade uno.</li>'}
-function renderTags(){renderTagbar();renderTagEd()}
+function renderTagEd(){$('#tagList').innerHTML=T().map((t,i)=>`<li class="er${t.on===false?' off':''}"><input type="color" value="${esc(t.c)}" data-k="c" data-i="${i}" aria-label="Color"><input type="text" class="nm" value="${esc(t.n)}" data-k="n" data-i="${i}" aria-label="Nombre del botón"><label class="num"><input type="number" min="0" max="120" value="${t.pre}" data-k="pre" data-i="${i}" aria-label="Segundos antes">s</label><label class="num"><input type="number" min="0" max="120" value="${t.post}" data-k="post" data-i="${i}" aria-label="Segundos después">s</label><label class="vis"><input type="checkbox" data-k="on" data-i="${i}"${t.on===false?'':' checked'}>Visible</label><div class="acts"><button class="x" data-up="${i}" aria-label="Subir"${i?'':' disabled'}>↑</button><button class="x" data-dn="${i}" aria-label="Bajar"${i<T().length-1?'':' disabled'}>↓</button><button class="x" data-tdel="${i}" aria-label="Quitar botón">×</button></div></li>`).join('')||'<li class="note">No hay botones. Añade uno.</li>'}
+function renderBoards(){const o=S.boards.map((b,i)=>`<option value="${i}"${i===S.bd?' selected':''}>${esc(b.name||'Sin nombre')}</option>`).join('');['#bdSel','#bdSel2','#bdSel3'].forEach(q=>{const el=$(q);if(el)el.innerHTML=o});const n=$('#bdName');if(n&&document.activeElement!==n)n.value=S.boards[S.bd].name}
+function setBoard(i){S.bd=Math.max(0,Math.min(S.boards.length-1,+i||0));save();renderTags()}
+function renderTags(){renderBoards();renderTagbar();renderTagEd()}
 function showView(v){document.body.classList.toggle('vmode',v==='video');$$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));$('#vBoard').hidden=v!=='board';$('#vVideo').hidden=v!=='video';$('#vCuts').hidden=v!=='cuts';$('#vTags').hidden=v!=='tags';
  if(v==='board')sizeBoard();else{if(v!=='video')vid.pause();if(v==='video'){renderTagbar();layoutV()}if(v==='cuts')renderCuts()}window.scrollTo(0,0)}
 let editClip=null,trR={lo:0,hi:1},trDrag=null;
@@ -575,7 +594,7 @@ function setCut(c,k,v){if(!isFinite(v)){renderCuts();return}const D=vid.duration
 function renderCuts(){const el=$('#cutsBody');if(!A){el.innerHTML='<p class="note" style="font-size:15px;margin-top:20px">Carga un vídeo en la pestaña Vídeo y marca algunos cortes: aquí aparecerán agrupados por botón.</p>';return}
  const loose='<section class="grp" id="loose" hidden><div class="gh"><h3>Capturas fuera de cortes</h3></div><div class="caps" id="looseCaps"></div></section>';
  if(!A.clips.length){el.innerHTML='<p class="note" style="font-size:15px;margin-top:20px">Este vídeo aún no tiene cortes. Pulsa los botones sobre el vídeo para crearlos.</p>'+loose;fillCaps();return}
- const order=S.tags.map(t=>t.n),names=[...new Set(A.clips.map(c=>c.n))].sort((x,y)=>{const i=order.indexOf(x),j=order.indexOf(y);return(i<0?99:i)-(j<0?99:j)});
+ const order=[...new Set(ALLT().map(t=>t.n))],names=[...new Set(A.clips.map(c=>c.n))].sort((x,y)=>{const i=order.indexOf(x),j=order.indexOf(y);return(i<0?99:i)-(j<0?99:j)});
  const opts=n=>[...new Set([...order,n])].map(o=>`<option${o===n?' selected':''}>${esc(o)}</option>`).join('');
  const tm=(c,k,l)=>`<div class="tm"><span>${l}</span><button class="x" data-nudge="${k}" data-dd="-1" data-id="${esc(c.id)}" aria-label="${l} un segundo antes">−</button><input type="text" inputmode="decimal" value="${fmt(c[k])}" data-ck="${k}" data-id="${esc(c.id)}" aria-label="${l}"><button class="x" data-nudge="${k}" data-dd="1" data-id="${esc(c.id)}" aria-label="${l} un segundo después">+</button></div>`;
  el.innerHTML=`<div class="row" style="margin-top:18px"><button class="btn pri" data-xall="1">⬇ Todos los cortes en un vídeo</button></div>`+names.map(n=>{const L=A.clips.filter(c=>c.n===n),tot=L.reduce((s,c)=>s+c.b-c.a,0),col=L[0].c;
@@ -606,8 +625,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.del){if(editClip&&editClip.id===d.del)showTrim(null);A.clips=A.clips.filter(c=>c.id!==d.del);saveA();renderClips();renderCuts()}
  else if(d.f){const f=A.frz.find(x=>x.id===d.f);if(f&&f.cap){idb.all().then(l=>{const r=l.find(x=>x.id===f.id);if(r)openCap(r)}).catch(()=>{});return}vid.pause();holding=false;vid.currentTime=f.t;showing=f;drawV()}
  else if(d.fdel){idb.del(d.fdel).catch(()=>{});A.frz=A.frz.filter(x=>x.id!==d.fdel);if(showing&&showing.id===d.fdel)showing=null;saveA();renderFrz();drawV()}
- else if(d.tdel!=null){S.tags.splice(+d.tdel,1);save();renderTags()}
- else if(d.up!=null||d.dn!=null){const i=+(d.up!=null?d.up:d.dn),j=d.up!=null?i-1:i+1;if(j<0||j>=S.tags.length)return;const t=S.tags[i];S.tags[i]=S.tags[j];S.tags[j]=t;save();renderTags()}});
+ else if(d.tdel!=null){T().splice(+d.tdel,1);save();renderTags()}
+ else if(d.up!=null||d.dn!=null){const i=+(d.up!=null?d.up:d.dn),j=d.up!=null?i-1:i+1;if(j<0||j>=T().length)return;const t=T()[i];T()[i]=T()[j];T()[j]=t;save();renderTags()}});
 $('#bUndo').onclick=()=>{if(U.length)swapPage(U,R)};$('#bRedo').onclick=()=>{if(R.length)swapPage(R,U)};
 let clr=0;$('#bClear').onclick=()=>{const pg=page();if(!pg.strokes.length&&!pg.items.length)return;pushUndo();pg.strokes=[];if(++clr>1){pg.items=[];clr=0;toast('Página vacía. Deshacer la recupera')}else toast('Flechas borradas. Pulsa otra vez para quitar también las fichas');setTimeout(()=>clr=0,3000);after()};
 $('#courtSel').innerHTML=Object.entries(COURTS).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('');
@@ -641,8 +660,14 @@ $('#scrub').addEventListener('change',()=>{scrubbing=false});
 $('#bVClr').onclick=()=>{vS=[];showing=null;drawV()};
 $('#bFix').onclick=()=>{if(!A||!vS.length){toast('Pausa el vídeo y dibuja algo antes de congelar');return}const h=Math.max(1,Math.min(20,+$('#hold').value||3));
  const f={id:uid(),t:+vid.currentTime.toFixed(3),hold:h,s:vS};A.frz.push(f);A.frz.sort((x,y)=>x.t-y.t);vS=[];showing=f;saveA();renderFrz();drawV();toast('Al reproducir, el vídeo se parará aquí '+h+' s con el dibujo')};
-$('#tAdd').onclick=()=>{S.tags.push({n:'Nuevo botón',c:'#0ea5e9',pre:5,post:4,on:true});save();renderTags();const ins=$$('#tagList .nm');const el=ins[ins.length-1];el.focus();el.select()};
-let rst=0;$('#tReset').onclick=e=>{if(!rst){rst=1;e.target.textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{rst=0;e.target.textContent='Restaurar los de serie'},3000);return}rst=0;e.target.textContent='Restaurar los de serie';S.tags=DEF_TAGS();save();renderTags();toast('Botones de serie restaurados')};
+$('#tAdd').onclick=()=>{T().push({n:'Nuevo botón',c:'#0ea5e9',pre:5,post:4,on:true});save();renderTags();const ins=$$('#tagList .nm');const el=ins[ins.length-1];el.focus();el.select()};
+['#bdSel','#bdSel2','#bdSel3'].forEach(q=>$(q).onchange=e=>{setBoard(e.target.value);if(q==='#bdSel')toast('Botonera: '+S.boards[S.bd].name);e.target.blur()});
+$('#bdName').oninput=e=>{S.boards[S.bd].name=e.target.value||'Sin nombre';save();renderBoards()};
+$('#bdNew').onclick=()=>{S.boards.push({id:uid(),name:'Botonera '+(S.boards.length+1),tags:[mkT('Nuevo botón','#0ea5e9',5,4)]});setBoard(S.boards.length-1);const n=$('#bdName');n.focus();n.select()};
+$('#bdDup').onclick=()=>{const b=JSON.parse(JSON.stringify(S.boards[S.bd]));b.id=uid();b.name+=' (copia)';delete b.def;S.boards.splice(S.bd+1,0,b);setBoard(S.bd+1);toast('Botonera duplicada')};
+let bdx=0;$('#bdDel').onclick=e=>{if(S.boards.length<2){toast('Necesitas al menos una botonera');return}if(!bdx){bdx=1;e.target.textContent='¿Seguro?';setTimeout(()=>{bdx=0;e.target.textContent='Borrar'},3000);return}bdx=0;e.target.textContent='Borrar';S.boards.splice(S.bd,1);setBoard(Math.min(S.bd,S.boards.length-1));toast('Botonera borrada')};
+$('#bdDefs').onclick=()=>{const have=new Set(S.boards.map(b=>b.def).filter(Boolean)),add=Object.keys(DEF_BOARDS).filter(k=>!have.has(k));if(!add.length){toast('Ya tienes todas las de ejemplo');return}add.forEach(k=>S.boards.push(mkB(k)));save();renderTags();toast('Añadidas: '+add.map(k=>DEF_BOARDS[k]().name).join(', '))};
+let rst=0;$('#tReset').onclick=e=>{if(!rst){rst=1;e.target.textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{rst=0;e.target.textContent='Restaurar los de serie'},3000);return}rst=0;e.target.textContent='Restaurar los de serie';{const b=S.boards[S.bd];b.tags=b.def&&DEF_BOARDS[b.def]?DEF_BOARDS[b.def]().tags:DEF_TAGS()}save();renderTags();toast('Botones de serie restaurados')};
 const trk=$('#trk');
 trk.addEventListener('pointerdown',e=>{const c=editClip;if(!c)return;trk.setPointerCapture(e.pointerId);vid.pause();playing=null;label();const t=tAt(e),h=e.target.closest('.hdl');
  if(h)trDrag={k:h.id==='hA'?'a':'b'};else if(t>c.a&&t<c.b)trDrag={k:'m',off:t-c.a,len:c.b-c.a};else{trDrag={k:'s'};vid.currentTime=t}
@@ -762,8 +787,8 @@ const roC=new ResizeObserver(layoutCE);roC.observe($('#cstage'));
 vid.addEventListener('play',()=>{if(actx&&actx.state!=='running')actx.resume().catch(()=>{})});
 const roT=new ResizeObserver(drawTrim);roT.observe(trk);
 $('#cutsBody').addEventListener('change',e=>{const el=e.target,k=el.dataset.ck;if(!k||!A)return;const c=A.clips.find(x=>x.id===el.dataset.id);if(!c)return;
- if(k==='n'){const t=S.tags.find(x=>x.n===el.value);c.n=el.value;if(t)c.c=t.c;saveA();renderClips();renderCuts()}else setCut(c,k,pt(el.value))});
-$('#tagList').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;const t=S.tags[+el.dataset.i];if(!t)return;
+ if(k==='n'){const t=ALLT().find(x=>x.n===el.value);c.n=el.value;if(t)c.c=t.c;saveA();renderClips();renderCuts()}else setCut(c,k,pt(el.value))});
+$('#tagList').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;const t=T()[+el.dataset.i];if(!t)return;
  if(k==='on'){t.on=el.checked;el.closest('.er').classList.toggle('off',!el.checked)}else if(k==='n'||k==='c')t[k]=el.value;else t[k]=Math.max(0,Math.min(120,+el.value||0));save();renderTagbar()});
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
  if(!$('#vVideo').hidden){if(e.key===' '){e.preventDefault();$('#bPP').click()}else if(e.key==='ArrowLeft')step(-1/25);else if(e.key==='ArrowRight')step(1/25)}
