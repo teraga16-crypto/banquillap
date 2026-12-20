@@ -666,9 +666,12 @@ $('#vfile').addEventListener('click',()=>{setTimeout(()=>vlShow(1),400)});
 $('#vfile').addEventListener('cancel',vlHide);
 // el contador arranca de nuevo cuando se cierra el selector (vuelve el foco)
 addEventListener('focus',()=>{if(vlStage===1)vlT0=Date.now(),vlTick()});
-$('#vfile').onchange=e=>{const f=e.target.files[0];if(f){vlShow(2);loadFile(f)}else vlHide();e.target.value=''};
-vid.addEventListener('loadedmetadata',()=>{if(vlStage===2)vlHide()});
-vid.addEventListener('error',()=>{if(vlStage===2){vlHide();toast('No se pudo abrir este vídeo. Prueba a copiarlo antes al iPad.')}});
+let vlTo=null,vlInfo='';
+function vlFail(why){clearInterval(vlIv);clearTimeout(vlTo);vlStage=3;$('#vLoad').hidden=false;$('#vlT').textContent='No se puede reproducir';$('#vlP').innerHTML=why+'<br><span style="opacity:.75">'+vlInfo+'</span>';$('#vlTm').textContent='—'}
+$('#vfile').onchange=e=>{const f=e.target.files[0];if(f){vlInfo=f.name+' · '+(f.size/1e9).toFixed(2).replace('.',',')+' GB · '+(f.type||'tipo desconocido');vlShow(2);loadFile(f);clearTimeout(vlTo);
+ vlTo=setTimeout(()=>{if(vlStage===2&&vid.readyState<1)vlFail('El iPad lleva 40 s sin poder leer el vídeo. Suele ser por el códec del archivo o por su tamaño.')},40000)}else vlHide();e.target.value=''};
+vid.addEventListener('loadedmetadata',()=>{clearTimeout(vlTo);if(vlStage===2)vlHide()});
+vid.addEventListener('error',()=>{if(!vid.error||!vid.currentSrc)return;const c=vid.error.code;vlFail(c===4?'El iPad no admite el formato o el códec de este vídeo.':c===3?'El vídeo está dañado o no se puede descodificar.':'El iPad no ha podido leer el archivo.')});
 vid.addEventListener('loadedmetadata',()=>{layoutV();lastT=0});
 vid.addEventListener('seeked',()=>{lastT=vid.currentTime});
 vid.addEventListener('play',()=>{$('#bPP').textContent='❚❚';if(holding)holding=false;if(showing){showing=null;drawV()}});
