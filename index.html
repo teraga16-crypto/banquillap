@@ -164,6 +164,13 @@ details summary{cursor:pointer;font:600 16px Outfit,sans-serif;min-height:44px;d
 .modal .card{background:var(--panel);border-radius:14px;padding:16px;max-width:960px;width:100%}
 .modal img{width:100%;border-radius:8px;display:block;-webkit-touch-callout:default;user-select:auto}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;z-index:10;max-width:90vw}
+.vload{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(6,10,16,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.vload[hidden]{display:none}
+.vload .card{background:var(--panel);color:var(--ink);border-radius:18px;padding:24px 26px;max-width:min(420px,88vw);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.vload h3{margin:14px 0 6px;font-size:19px}.vload p{margin:0 0 6px;color:var(--mute);font-size:14px;line-height:1.4}
+.vload .tm{display:block;text-align:center;width:auto;font:600 28px/1.2 ui-monospace,Menlo,monospace;color:var(--acc);margin:8px 0 14px}
+.vload .spin{width:42px;height:42px;margin:0 auto;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:vsp 1s linear infinite}
+@keyframes vsp{to{transform:rotate(360deg)}}
 .toast.on{opacity:1;transform:translate(-50%,0)}
  /* vídeo a pantalla completa: cabecera translúcida encima */
 body.vmode .top{position:fixed;top:0;left:0;right:auto;z-index:5;height:auto;padding:6px;background:transparent;gap:6px}
@@ -395,6 +402,7 @@ body.vmode .cliplabel{top:48px}
  <div class="cstage" id="cstage"><canvas id="cec"></canvas><input type="text" class="cetxt" id="ceTxt" hidden placeholder="Escribe la nota y pulsa Intro" aria-label="Nota de texto"></div>
 </div>
 <div class="modal" id="expo"><div class="card ex"><h3 id="exH">Exportando</h3><p class="note" style="font-size:15px;margin:0" id="exSub">Se graba en tiempo real: tarda lo mismo que duran los cortes. No bloquees el iPad ni cambies de app.</p><div class="pb"><i id="exBar"></i></div><p id="exTxt" style="margin:0 0 14px;font-variant-numeric:tabular-nums"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="exCancel">Cancelar</button><button class="btn pri" id="exSave" hidden>Guardar vídeo</button></div></div></div>
+<div class="vload" id="vLoad" hidden><div class="card"><div class="spin"></div><h3 id="vlT">Preparando vídeo…</h3><p id="vlP"></p><div class="tm" id="vlTm">0:00</div><button class="btn" id="vlX">Cerrar</button></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -645,7 +653,22 @@ let delP=0;$('#bDelP').onclick=e=>{const s=sess();if(s.pages.length<2){toast('La
 $('#bPlay').onclick=playAnim;$('#bImg').onclick=exportImg;
 $('#mSave').onclick=async()=>{const u=$('#mImg').src;if(!u)return;const n=('Pizarra '+sess().name+' '+(sess().pi+1)).replace(/[\\/:*?"<>|]+/g,'-')+'.png';try{const r=await saveFile(durlBlob(u),n);if(r==='ok')toast('Imagen lista')}catch(e){toast('Mantén pulsada la imagen para guardarla')}};
 $('#mClose').onclick=()=>$('#modal').classList.remove('on');$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')};
-$('#vfile').onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''};
+// Aviso de carga: iOS copia el vídeo (disco externo, iCloud, Drive) antes de dárselo a la página y no avisa del progreso
+let vlT0=0,vlIv=null,vlStage=0;
+function vlShow(stage){vlStage=stage;const L=$('#vLoad');
+ if(stage===1){$('#vlT').textContent='Esperando al vídeo…';$('#vlP').innerHTML='Si viene de un <b>disco externo</b>, iCloud o Drive, el iPad lo copia antes de abrirlo. Con 3–4 GB puede tardar varios minutos. No cierres la app.<br>Si has cancelado, toca Cerrar.'}
+ else{$('#vlT').textContent='Abriendo vídeo…';$('#vlP').textContent='Ya está copiado, cargando el reproductor.'}
+ if(L.hidden){vlT0=Date.now();L.hidden=false;clearInterval(vlIv);vlIv=setInterval(vlTick,500)}vlTick()}
+function vlTick(){const s=Math.floor((Date.now()-vlT0)/1000);$('#vlTm').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function vlHide(){$('#vLoad').hidden=true;vlStage=0;clearInterval(vlIv)}
+$('#vlX').onclick=vlHide;
+$('#vfile').addEventListener('click',()=>{setTimeout(()=>vlShow(1),400)});
+$('#vfile').addEventListener('cancel',vlHide);
+// el contador arranca de nuevo cuando se cierra el selector (vuelve el foco)
+addEventListener('focus',()=>{if(vlStage===1)vlT0=Date.now(),vlTick()});
+$('#vfile').onchange=e=>{const f=e.target.files[0];if(f){vlShow(2);loadFile(f)}else vlHide();e.target.value=''};
+vid.addEventListener('loadedmetadata',()=>{if(vlStage===2)vlHide()});
+vid.addEventListener('error',()=>{if(vlStage===2){vlHide();toast('No se pudo abrir este vídeo. Prueba a copiarlo antes al iPad.')}});
 vid.addEventListener('loadedmetadata',()=>{layoutV();lastT=0});
 vid.addEventListener('seeked',()=>{lastT=vid.currentTime});
 vid.addEventListener('play',()=>{$('#bPP').textContent='❚❚';if(holding)holding=false;if(showing){showing=null;drawV()}});
